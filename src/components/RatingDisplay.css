@@ -1,0 +1,17 @@
+.rating-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #cbd5e1;
+}
+
+.rating-display .rating-star {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+
+.rating-display .rating-star.filled {
+  color: #f59e0b;
+  fill: currentColor;
+}

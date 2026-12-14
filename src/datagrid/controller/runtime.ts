@@ -40,7 +40,6 @@ export interface GridView<TData extends object> {
   pageCount: number
   currentPage: number
   localRowIdIndex: Map<string, number>
-  sourceRowIdIndex: Map<string, number>
 }
 
 export interface GridOptions {
@@ -67,6 +66,7 @@ export type DragSelection =
 export interface GridTransient {
   drag: DragSelection | null
   globalFilterTimer: ReturnType<typeof setTimeout> | null
+  savingKeys: Set<string>
   syncingSelection: boolean
   /** Ultimo array enviado por `onDataChange`, para no tratar su eco como datos nuevos. */
   emittedData: unknown

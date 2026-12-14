@@ -115,7 +115,6 @@ function buildView<TData extends object>(
   pagination: PaginationState,
   isPaginated: boolean,
   localData: TData[],
-  sourceData: TData[],
   rowKey: DataGridProps<TData>['rowKey']
 ): GridView<TData> {
   const prePagination = table.getPrePaginationRowModel()
@@ -145,7 +144,6 @@ function buildView<TData extends object>(
     pageCount,
     currentPage: Math.min(pagination.pageIndex + 1, pageCount),
     localRowIdIndex: createRowIdIndex(localData, rowKey),
-    sourceRowIdIndex: createRowIdIndex(sourceData, rowKey),
   }
 }
 
@@ -187,7 +185,9 @@ export function useDataGrid<TData extends object>(props: DataGridProps<TData>): 
       globalFilter: props.globalFilter ?? '',
     })
   })
-  const transient = useRef<GridTransient>({ drag: null, globalFilterTimer: null, syncingSelection: false, emittedData: null }).current
+  const transient = useRef<GridTransient>({
+    drag: null, globalFilterTimer: null, syncingSelection: false, savingKeys: new Set(), emittedData: null,
+  }).current
   const rootRef = useRef<HTMLDivElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
   const gridId = `data-grid-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -299,8 +299,8 @@ export function useDataGrid<TData extends object>(props: DataGridProps<TData>): 
   const prePaginationModel = table.getPrePaginationRowModel()
   const visibleLeafColumns = table.getVisibleLeafColumns()
   const view = useMemo(
-    () => buildView(table, state.pagination, options.isPaginated, state.data, props.data, props.rowKey),
-    [prePaginationModel, visibleLeafColumns, state.pagination, options.isPaginated, state.data, props.data, props.rowKey]
+    () => buildView(table, state.pagination, options.isPaginated, state.data, props.rowKey),
+    [prePaginationModel, visibleLeafColumns, state.pagination, options.isPaginated, state.data, props.rowKey]
   )
 
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
@@ -328,8 +328,10 @@ export function useDataGrid<TData extends object>(props: DataGridProps<TData>): 
     transient,
     setControlled,
     focusGrid: () => rootRef.current?.focus({ preventScroll: true }),
-    getRenderedCellValue: (row, columnId, pending = store.getState().pendingEdits) =>
-      pending.get(cellKey(row.id, columnId))?.value ?? row.getValue(columnId),
+    getRenderedCellValue: (row, columnId, pending = store.getState().pendingEdits) => {
+      const change = pending.get(cellKey(row.id, columnId))
+      return change ? change.value : row.getValue(columnId)
+    },
     isReadonlyCell: (row, columnId) => {
       const column = config.get(columnId)
       if (!column) return true
@@ -392,6 +394,11 @@ export function useDataGrid<TData extends object>(props: DataGridProps<TData>): 
 
   useEffect(() => {
     if (!props.selection) return
+    const { selectedRows, selectedCells } = store.getState()
+    if (selectedRows.size === props.selection.rowIds.length
+      && selectedCells.size === props.selection.cells.length
+      && props.selection.rowIds.every(id => selectedRows.has(id))
+      && props.selection.cells.every(cell => selectedCells.has(cellKey(cell.rowId, cell.columnId)))) return
     transient.syncingSelection = true
     store.setState({
       selectedRows: new Set(props.selection.rowIds),
@@ -400,20 +407,25 @@ export function useDataGrid<TData extends object>(props: DataGridProps<TData>): 
     transient.syncingSelection = false
   }, [store, transient, props.selection])
 
-  /* Nuevos datos desde fuera: se descarta el trabajo local (cambios pendientes y seleccion). */
+  /* Conserva las ediciones por clave estable al recibir datos externos. */
   const lastData = useRef(props.data)
   useEffect(() => {
     if (lastData.current === props.data) return
     lastData.current = props.data
     /* Eco de nuestro propio `onDataChange` (p. ej. tras guardar): el estado local ya esta al dia. */
-    if (props.data === transient.emittedData) return
+    const echo = props.data === transient.emittedData
+    transient.emittedData = null
+    if (echo) {
+      store.setState({ hydrating: false })
+      return
+    }
+    const { selectedRows, selectedCells } = store.getState()
+    const controlled = gridRef.current.props.selection !== undefined
     store.setState({
-      data: cloneRows(props.data),
+      ...gridRef.current.editing.reconcile(cloneRows(props.data)),
       hydrating: true,
-      pendingEdits: new Map(),
-      saveError: '',
-      selectedRows: new Set(),
-      selectedCells: new Set(),
+      selectedRows: controlled || !selectedRows.size ? selectedRows : new Set(),
+      selectedCells: controlled || !selectedCells.size ? selectedCells : new Set(),
       focusCell: null,
       anchorCell: null,
     })

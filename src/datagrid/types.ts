@@ -164,6 +164,15 @@ export interface DataGridCellRenderContext<TData extends object> {
 export type DataGridCellRenderer<TData extends object> = (context: DataGridCellRenderContext<TData>) => ReactNode
 
 export interface DataGridI18n {
+  invalidOption: string
+  invalidNumber: string
+  invalidDate: string
+  missingRow: string
+  missingColumn: string
+  invalidValue: string
+  saveFailed: string
+  editConflict: string
+  invalidPaste: string
   loadingText: string
   emptyText: string
   exportToExcel: string

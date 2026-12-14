@@ -143,6 +143,7 @@ function matchesTextCondition(value: unknown, condition: DataGridFilterCondition
 }
 
 function matchesNumericCondition(value: unknown, condition: DataGridFilterCondition, operator: DataGridFilterOperator) {
+  if (value == null || value === '') return false
   const numericValue = Number(value)
   if (!Number.isFinite(numericValue)) return false
 

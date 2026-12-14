@@ -15,20 +15,25 @@ function normalizeEditInput(rawValue: unknown) {
   return String(rawValue ?? '').trim()
 }
 
+function requiredNumber(rawValue: unknown) {
+  const value = normalizeEditInput(rawValue)
+  return value ? Number(value.replace(',', '.')) : NaN
+}
+
 function parsePrice(rawValue: unknown) {
-  const parsed = Number(normalizeEditInput(rawValue).replace(',', '.'))
+  const parsed = requiredNumber(rawValue)
   if (!Number.isFinite(parsed) || parsed < 0) throw new Error('Precio inválido')
   return Number(parsed.toFixed(2))
 }
 
 function parseStock(rawValue: unknown) {
-  const parsed = Number(normalizeEditInput(rawValue))
+  const parsed = requiredNumber(rawValue)
   if (!Number.isInteger(parsed) || parsed < 0) throw new Error('Stock inválido')
   return parsed
 }
 
 function parseRating(rawValue: unknown) {
-  const parsed = Number(normalizeEditInput(rawValue).replace(',', '.'))
+  const parsed = requiredNumber(rawValue)
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 5) throw new Error('Rating 0-5')
   return Number(parsed.toFixed(1))
 }

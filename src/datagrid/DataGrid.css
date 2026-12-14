@@ -1300,9 +1300,9 @@
 
 .filter-panel .panel-actions .ui-button {
   --ui-button-height: var(--data-grid-control-height);
-  border-radius: var(--dg-radius-md);
+  border-radius: var(--dg-radius);
   font-size: var(--data-grid-control-font-size);
-  padding: 0 0.7rem;
+  padding: 0 10px;
 }
 
 /* ══ Footer ══════════════════════════════════════════════════════════════════ */

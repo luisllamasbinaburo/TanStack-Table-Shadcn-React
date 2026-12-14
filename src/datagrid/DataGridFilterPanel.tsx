@@ -12,7 +12,7 @@ import { useGrid, useGridState } from './controller/runtime'
 import type { DataGridFilterJoin } from './filters'
 import type { DataGridFilterOperator } from './types'
 
-const FACET_ROW_HEIGHT = { dense: 30, normal: 32, large: 36 } as const
+const FACET_ROW_HEIGHT = { dense: 28, normal: 30, large: 34 } as const
 
 function FacetList<TData extends object>({ column, search }: { column: Column<TData, unknown>; search: string }) {
   const grid = useGrid<TData>()

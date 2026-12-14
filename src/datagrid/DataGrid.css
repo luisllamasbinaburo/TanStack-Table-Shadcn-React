@@ -395,6 +395,20 @@
   font-size: 0.75rem;
 }
 
+/* "Columnas": contorno suave como el boton outlined/secondary de PrimeVue. */
+.grid-toolbar .toolbar-button.ui-button--outline {
+  border-color: var(--dg-border);
+  color: var(--dg-text-secondary);
+  font-weight: 400;
+  padding: 0 10px;
+}
+
+.grid-toolbar .toolbar-button.ui-button--outline:hover:not(:disabled) {
+  border-color: var(--dg-border-strong);
+  background: var(--dg-surface-raised);
+  color: var(--dg-text);
+}
+
 .grid-toolbar .options-button {
   --ui-button-height: 28px;
   font-size: 0.85rem;
@@ -1365,7 +1379,8 @@
 }
 
 .grid-footer .ui-button--size-icon-xs {
-  border-radius: var(--dg-radius-pill);
+  width: 40px;
+  border-radius: var(--dg-radius);
 }
 
 .grid-footer .page-size-select {

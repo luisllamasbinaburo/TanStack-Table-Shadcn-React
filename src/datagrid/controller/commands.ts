@@ -1,8 +1,8 @@
 import type { ClipboardEvent as ReactClipboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import type { Row } from '@tanstack/react-table'
-import { buildCellsText, buildRowsText, copyText } from '../utils/clipboard'
+import { buildCellsText, buildRowsText, copyText, parseClipboardText } from '../utils/clipboard'
 import { getDisplayColumns, SELECT_COLUMN_ID } from '../utils/columnDefs'
-import { cellKey } from '../utils/selection'
+import { cellKey, INTERACTIVE_SELECTOR } from '../utils/selection'
 import type { GridRuntime } from './runtime'
 
 /** Portapapeles, exportacion, menu contextual de celda, paginacion y reset. */
@@ -26,7 +26,7 @@ export function createCommandActions<TData extends object>(grid: GridRuntime<TDa
 
   function getExportRows() {
     const { selectedRows, selectedCells } = store.getState()
-    const filtered = table.getFilteredRowModel().flatRows.filter((row) => !row.getIsGrouped())
+    const filtered = table.getSortedRowModel().flatRows.filter((row) => !row.getIsGrouped())
     if (selectedRows.size) return filtered.filter((row) => selectedRows.has(row.id))
     if (selectedCells.size) {
       return grid.view.visibleDataRows.filter((row) =>
@@ -51,7 +51,37 @@ export function createCommandActions<TData extends object>(grid: GridRuntime<TDa
   }
 
   return {
+    getExportRows,
+    handlePaste(event: ReactClipboardEvent) {
+      const { anchorCell, focusCell, selectedCells, editingCell, hydrating } = store.getState()
+      const start = anchorCell ?? focusCell
+      if (grid.options.selectionMode !== 'cell' || editingCell || hydrating || grid.props.loading
+        || !start || !selectedCells.has(cellKey(start.rowId, start.columnId))
+        || (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)) return
+
+      const { visibleRowIdIndex, visibleDataRows, visibleDataColumnIds } = grid.view
+      const top = visibleRowIdIndex.get(start.rowId)
+      const left = visibleDataColumnIds.indexOf(start.columnId)
+      const text = event.clipboardData.getData('text/plain')
+      if (!text || top == null || left < 0) return
+      event.preventDefault()
+      const block = parseClipboardText(text)
+      if (!block || top + block.length > visibleDataRows.length
+        || block.some(fields => left + fields.length > visibleDataColumnIds.length)) {
+        store.setState({ saveError: grid.i18n.invalidPaste })
+        return
+      }
+      const inputs = block.flatMap((fields, r) => {
+        const row = visibleDataRows[top + r]
+        return fields.flatMap((value, c) => {
+          const columnId = visibleDataColumnIds[left + c]
+          return grid.editing.canEditCell(row, columnId) ? [{ rowId: row.id, columnId, value }] : []
+        })
+      })
+      return grid.editing.pasteCells(inputs)
+    },
     handleCopy(event: ReactClipboardEvent) {
+      if ((event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)) return
       const text = getSelectionText()
       if (!text) return
       event.preventDefault()

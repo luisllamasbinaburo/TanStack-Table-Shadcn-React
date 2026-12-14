@@ -1,11 +1,11 @@
 import type { DataGridCellPosition } from '../types'
 
 export function cellKey(rowId: string, columnId: string) {
-  return `${rowId}::${columnId}`
+  return JSON.stringify([rowId, columnId])
 }
 
 export function parseCellKey(key: string): DataGridCellPosition {
-  const [rowId, columnId] = key.split('::')
+  const [rowId, columnId] = JSON.parse(key) as [string, string]
   return { rowId, columnId }
 }
 

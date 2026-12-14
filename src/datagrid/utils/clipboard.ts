@@ -1,5 +1,5 @@
 import type { Row } from '@tanstack/react-table'
-import { cellKey } from './selection'
+import { cellKey, parseCellKey } from './selection'
 
 interface ClipboardSource<TData extends object> {
   columnIds: string[]
@@ -34,17 +34,19 @@ export function buildCellsText<TData extends object>(
   source: ClipboardSource<TData>,
   includeHeaders = false
 ) {
-  const keys = Array.from(selected)
-  const rowIndexes = rows
-    .map((row, index) => keys.some((key) => key.startsWith(`${row.id}::`)) ? index : -1)
-    .filter((index) => index >= 0)
-  const columnIndexes = source.columnIds
-    .map((columnId, index) => keys.some((key) => key.endsWith(`::${columnId}`)) ? index : -1)
-    .filter((index) => index >= 0)
+  const rowIds = new Set<string>()
+  const columnIdsSet = new Set<string>()
+  for (const key of selected) {
+    const { rowId, columnId } = parseCellKey(key)
+    rowIds.add(rowId)
+    columnIdsSet.add(columnId)
+  }
+  const rowIndexes = rows.flatMap((row, i) => rowIds.has(row.id) ? [i] : [])
+  const columnIndexes = source.columnIds.flatMap((id, i) => columnIdsSet.has(id) ? [i] : [])
   if (!rowIndexes.length || !columnIndexes.length) return ''
 
-  const columnIds = source.columnIds.slice(Math.min(...columnIndexes), Math.max(...columnIndexes) + 1)
-  const lines = rows.slice(Math.min(...rowIndexes), Math.max(...rowIndexes) + 1).map((row) =>
+  const columnIds = source.columnIds.slice(columnIndexes[0], columnIndexes[columnIndexes.length - 1] + 1)
+  const lines = rows.slice(rowIndexes[0], rowIndexes[rowIndexes.length - 1] + 1).map((row) =>
     columnIds.map((columnId) =>
       selected.has(cellKey(row.id, columnId)) ? quote(source.getValue(row, columnId)) : ''
     ).join('\t')
@@ -75,4 +77,40 @@ export async function copyText(text: string) {
   } catch {
     return copyWithTextarea(text)
   }
+}
+
+// Excel uses TSV with doubled quotes and quoted fields for tabs and line breaks.
+export function parseClipboardText(text: string): string[][] | null {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  let closed = false
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (quoted) {
+      if (char !== '"') field += char
+      else if (text[i + 1] === '"') {
+        field += '"'
+        i++
+      } else {
+        quoted = false
+        closed = true
+      }
+    } else if (char === '\t' || char === '\r' || char === '\n') {
+      row.push(field)
+      field = ''
+      closed = false
+      if (char !== '\t') {
+        rows.push(row)
+        row = []
+        if (char === '\r' && text[i + 1] === '\n') i++
+      }
+    } else if (closed) return null
+    else if (!field && char === '"') quoted = true
+    else field += char
+  }
+  if (quoted) return null
+  if (row.length || field || closed) rows.push([...row, field])
+  return rows
 }

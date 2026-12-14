@@ -43,6 +43,7 @@ export function DataGrid<TData extends object>(props: DataGridProps<TData>) {
         aria-label={ariaLabel}
         aria-busy={isLoading || undefined}
         onCopy={grid.commands.handleCopy}
+        onPaste={grid.commands.handlePaste}
         onKeyDown={grid.keyboard.handleKeyDown}
       >
         <DataGridToolbar />

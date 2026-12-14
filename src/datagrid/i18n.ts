@@ -1,6 +1,16 @@
 import type { DataGridI18n } from './types'
 
 export const defaultI18n: DataGridI18n = {
+  invalidOption: 'Valor no permitido',
+  invalidNumber: 'Número inválido',
+  invalidDate: 'Fecha YYYY-MM-DD',
+  missingRow: 'Fila no encontrada',
+  missingColumn: 'Columna no encontrada',
+  invalidValue: 'Valor inválido',
+  saveFailed: 'No se pudieron guardar los cambios',
+  editConflict: 'Los datos han cambiado. Revisa los cambios pendientes antes de guardar.',
+  invalidPaste: 'El bloque pegado no cabe en la tabla o tiene un formato incorrecto.',
+
   loadingText: 'Cargando datos...',
   emptyText: 'No hay resultados con los filtros actuales.',
   exportToExcel: 'Exportar a Excel',

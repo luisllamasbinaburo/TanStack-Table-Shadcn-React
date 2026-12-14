@@ -116,7 +116,7 @@ export function DataGridToolbar() {
       <div className="toolbar-actions">
         {mode !== 'compact' && (
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger render={<Button className="toolbar-button" variant="secondary" size="xs" />}>
+            <DropdownMenuTrigger render={<Button className="toolbar-button" variant="outline" size="xs" />}>
               <SlidersHorizontal />
               {i18n.columns}
             </DropdownMenuTrigger>

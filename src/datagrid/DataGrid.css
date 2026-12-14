@@ -1130,6 +1130,67 @@
   gap: 8px;
 }
 
+.filter-panel .operator-filter.removable {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) var(--data-grid-control-height);
+}
+
+.filter-panel .operator-filter .remove-condition {
+  align-self: center;
+  justify-self: center;
+}
+
+.filter-panel .condition-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Recorta el aire bajo la fila antes de la lista de valores. */
+  margin-bottom: -8px;
+}
+
+/* Siempre a la derecha, haya o no selector Y / O. */
+.filter-panel .condition-actions .add-condition {
+  --ui-button-height: 24px;
+  margin-left: auto;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.filter-panel .condition-actions .add-condition svg {
+  width: 12px;
+  height: 12px;
+}
+
+.filter-panel .filter-join {
+  display: inline-flex;
+  border: 1px solid var(--dg-border-strong);
+  border-radius: var(--dg-radius-md);
+  overflow: hidden;
+}
+
+.filter-panel .filter-join button {
+  min-width: 24px;
+  height: 20px;
+  border: 0;
+  background: var(--dg-surface);
+  color: var(--dg-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0 5px;
+}
+
+.filter-panel .filter-join button + button {
+  border-left: 1px solid var(--dg-border-strong);
+}
+
+.filter-panel .filter-join button.active {
+  background: var(--dg-accent-bg);
+  color: var(--dg-accent);
+}
+
 .filter-panel .ui-input,
 .filter-panel .ui-select-trigger {
   border-radius: var(--dg-radius-md);

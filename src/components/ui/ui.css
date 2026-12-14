@@ -56,7 +56,7 @@ svg.lucide {
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 800;
+  font-weight: 500;
   line-height: 1;
   padding: 0 14px;
   white-space: nowrap;
@@ -96,6 +96,10 @@ svg.lucide {
 }
 
 .ui-button--secondary:hover:not(:disabled),
+.ui-button--ghost {
+  color: var(--ui-muted-foreground);
+}
+
 .ui-button--ghost:hover:not(:disabled),
 .ui-button--ghost[data-popup-open],
 .ui-button--secondary[data-popup-open] {
@@ -122,8 +126,8 @@ svg.lucide {
 .ui-button--size-xs {
   --ui-button-height: 26px;
   gap: 5px;
-  border-radius: var(--ui-radius-sm);
-  padding: 0 8px;
+  border-radius: var(--ui-radius);
+  padding: 0 10px;
   font-size: 0.75rem;
 }
 

@@ -1,11 +1,14 @@
 import type { Column } from '@tanstack/react-table'
 import {
   dateFilterOperators,
+  isFilterValueActive,
   normalizeFacetValue,
   numericFilterOperators,
   parseDateValue,
   textFilterOperators,
   type DataGridFacetOption,
+  type DataGridFilterCondition,
+  type DataGridFilterJoin,
   type DataGridFilterValue,
 } from '../filters'
 import type { DataGridFilterOperator } from '../types'
@@ -53,11 +56,32 @@ export function createFilterActions<TData extends object>(grid: GridRuntime<TDat
       query: value?.query ?? '',
       min: value?.min ?? null,
       max: value?.max ?? null,
+      join: value?.join ?? 'and',
+      conditions: value?.conditions ?? [],
     }
   }
 
   function patch(column: Column<TData, unknown>, change: Partial<DataGridFilterValue>) {
-    column.setFilterValue({ ...getValue(column.id), ...change })
+    const next = { ...getValue(column.id), ...change }
+    // Se conserva mientras haya condiciones extra, aunque esten vacias, para no perderlas en el panel.
+    const keep = isFilterValueActive(next) || Boolean(next.conditions?.length)
+    column.setFilterValue(keep ? next : undefined)
+  }
+
+  /** Condiciones en orden: index 0 = la de primer nivel, 1.. = `conditions`. */
+  function getConditions(columnId: string): DataGridFilterCondition[] {
+    const { operator, query, min, max, conditions = [] } = getValue(columnId)
+    return [{ operator, query, min, max }, ...conditions]
+  }
+
+  function patchCondition(column: Column<TData, unknown>, index: number, change: DataGridFilterCondition) {
+    if (index === 0) {
+      patch(column, change)
+      return
+    }
+    const conditions = (getValue(column.id).conditions ?? []).slice()
+    conditions[index - 1] = { ...conditions[index - 1], ...change }
+    patch(column, { conditions })
   }
 
   function clear(column: Column<TData, unknown>) {
@@ -110,7 +134,9 @@ export function createFilterActions<TData extends object>(grid: GridRuntime<TDat
     clear,
     buildFacetOptions,
     getVisibleFacetOptions,
-    hasFilter: (columnId: string) => store.getState().columnFilters.some((filter) => filter.id === columnId),
+    getConditions,
+    hasFilter: (columnId: string) => store.getState().columnFilters
+      .some((filter) => filter.id === columnId && isFilterValueActive(filter.value as DataGridFilterValue)),
     shouldShowOperatorFilter: (columnId: string) => config.getFilterType(columnId) !== 'set',
     getQueryPlaceholder: (columnId: string) => {
       const custom = config.getFilterPlaceholder(columnId)
@@ -128,18 +154,39 @@ export function createFilterActions<TData extends object>(grid: GridRuntime<TDat
       const allSelected = visibleOptions.every((option) => values.includes(option.value))
       patch(column, { values: allSelected ? [] : visibleOptions.map((option) => option.value) })
     },
-    setNumericBoundary(column: Column<TData, unknown>, field: 'min' | 'max', rawValue: string) {
-      patch(column, { [field]: rawValue === '' ? null : Number(rawValue) })
+    setNumericBoundary(column: Column<TData, unknown>, field: 'min' | 'max', rawValue: string, index = 0) {
+      patchCondition(column, index, { [field]: rawValue === '' ? null : Number(rawValue) })
     },
-    setDateBoundary(column: Column<TData, unknown>, field: 'min' | 'max', rawValue: string) {
-      patch(column, { [field]: rawValue || null })
+    setDateBoundary(column: Column<TData, unknown>, field: 'min' | 'max', rawValue: string, index = 0) {
+      patchCondition(column, index, { [field]: rawValue || null })
     },
-    setOperator(column: Column<TData, unknown>, operator: DataGridFilterOperator) {
-      store.setState((state) => ({ selectedOperators: { ...state.selectedOperators, [column.id]: operator } }))
-      patch(column, operator === 'between' ? { operator } : { operator, min: null, max: null })
+    setOperator(column: Column<TData, unknown>, operator: DataGridFilterOperator, index = 0) {
+      if (index === 0) store.setState((state) => ({ selectedOperators: { ...state.selectedOperators, [column.id]: operator } }))
+      patchCondition(column, index, operator === 'between' ? { operator } : { operator, min: null, max: null })
     },
-    setQuery(column: Column<TData, unknown>, query: string) {
-      patch(column, { query })
+    setQuery(column: Column<TData, unknown>, query: string, index = 0) {
+      patchCondition(column, index, { query })
+    },
+    addCondition(column: Column<TData, unknown>) {
+      const { conditions = [] } = getValue(column.id)
+      patch(column, { conditions: [...conditions, { operator: getDefaultOperator(column.id), query: '' }] })
+    },
+    removeCondition(column: Column<TData, unknown>, index: number) {
+      const [first, ...rest] = getConditions(column.id).filter((_, conditionIndex) => conditionIndex !== index)
+      if (index === 0 && first?.operator) {
+        const operator = first.operator
+        store.setState((state) => ({ selectedOperators: { ...state.selectedOperators, [column.id]: operator } }))
+      }
+      patch(column, {
+        operator: first?.operator,
+        query: first?.query ?? '',
+        min: first?.min ?? null,
+        max: first?.max ?? null,
+        conditions: rest,
+      })
+    },
+    setJoin(column: Column<TData, unknown>, join: DataGridFilterJoin) {
+      patch(column, { join })
     },
     setOptionSearch(columnId: string, value: string) {
       store.setState((state) => ({ optionSearch: { ...state.optionSearch, [columnId]: value } }))

@@ -80,4 +80,8 @@ export const defaultI18n: DataGridI18n = {
   filterLessThanOrEqual: 'Menor o igual',
   filterValuePlaceholder: 'Valor',
   filterTextPlaceholder: 'Texto',
+  filterAddCondition: 'Añadir condición',
+  filterRemoveCondition: 'Quitar condición',
+  filterAnd: 'Y',
+  filterOr: 'O',
 }
